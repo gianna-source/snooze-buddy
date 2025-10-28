@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign Up — SnoozeBuddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* Aesthetic palette — blues & lavenders */
+      --bg: #0e1226;              /* deep indigo */
+      --bg-alt: #151a33;          /* slightly lighter */
+      --card: #1a2040;            /* card background */
+      --muted: #aeb6d6;           /* subdued text */
+      --text: #e8ecff;            /* main text */
+      --accent-1: #6c7cff;        /* periwinkle */
+      --accent-2: #b798ff;        /* lavender */
+      --accent-3: #7ad5ff;        /* soft blue */
+      --ring: rgba(186, 163, 255, .45);
+      --ok: #7affc0;              /* mint for success */
+      --warn: #ffd37a;            /* warm accent */
+      --error: #ff7a9e;           /* rose */
+      --shadow: 0 10px 25px rgba(0,0,0,.35), 0 4px 12px rgba(108,124,255,.12);
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 12px;
+    }
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background: radial-gradient(1200px 800px at 20% -10%, #222a57 0%, transparent 60%), radial-gradient(1000px 700px at 120% 20%, #412a6e 0%, transparent 60%), var(--bg);
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;
+    }
+
+    .auth-container{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02)), var(--card);
+      border: 1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .brand{
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .logo{
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-1));
+      box-shadow: var(--shadow);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b0f22;
+      font-size: 1.8rem;
+    }
+
+    .brand h1{
+      font-size: 1.8rem;
+      margin: 0;
+      letter-spacing: .2px;
+    }
+
+    .brand p{
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .form{
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .field{
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .field-row{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field label{
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .field input{
+      background: var(--bg-alt);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      outline: none;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .field input:focus{
+      box-shadow: 0 0 0 3px var(--ring);
+      border-color: transparent;
+    }
+
+    .field input::placeholder{
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .checkbox-field{
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .checkbox-field input[type="checkbox"]{
+      margin: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+    }
+
+    .checkbox-field label{
+      flex: 1;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .btn{
+      background: linear-gradient(135deg, var(--accent-3), var(--accent-1));
+      color: #0b0f22;
+      border: none;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover{
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+
+    .btn:active{
+      transform: translateY(1px);
+    }
+
+    .btn:disabled{
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn.secondary{
+      background: transparent;
+      color: var(--accent-3);
+      border: 1px solid rgba(122, 213, 255, .25);
+    }
+
+    .btn.secondary:hover{
+      background: rgba(122, 213, 255, .08);
+    }
+
+    .divider{
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .divider::before,
+    .divider::after{
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,.08);
+    }
+
+    .divider span{
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .links{
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .link{
+      color: var(--accent-3);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s ease;
+    }
+
+    .link:hover{
+      color: var(--accent-2);
+    }
+
+    .error-message{
+      background: rgba(255, 122, 158, .1);
+      border: 1px solid rgba(255, 122, 158, .25);
+      color: var(--error);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .success-message{
+      background: rgba(122, 255, 192, .1);
+      border: 1px solid rgba(122, 255, 192, .25);
+      color: var(--ok);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .password-strength{
+      font-size: 0.8rem;
+      margin-top: 4px;
+    }
+
+    .strength-weak{ color: var(--error); }
+    .strength-medium{ color: var(--warn); }
+    .strength-strong{ color: var(--ok); }
+
+    @media (max-width: 480px){
+      .auth-container{
+        padding: 32px 24px;
+      }
+      
+      .field-row{
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="brand">
+      <div class="logo">Zz</div>
+      <div>
+        <h1>Join SnoozeBuddy</h1>
+        <p>Start your journey to better sleep</p>
+      </div>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+    <div class="success-message" id="successMessage"></div>
+
+    <form class="form" id="signUpForm">
+      <div class="field-row">
+        <div class="field">
+          <label for="firstName">First name</label>
+          <input type="text" id="firstName" placeholder="John" required />
+        </div>
+        
+        <div class="field">
+          <label for="lastName">Last name</label>
+          <input type="text" id="lastName" placeholder="Doe" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="your@email.com" required />
+      </div>
+      
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Create a strong password" required />
+        <div class="password-strength" id="passwordStrength"></div>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm password</label>
+        <input type="password" id="confirmPassword" placeholder="Re-enter your password" required />
+      </div>
+
+      <div class="checkbox-field">
+        <input type="checkbox" id="terms" required />
+        <label for="terms">
+          I agree to the <a href="#" class="link">Terms of Service</a> and 
+          <a href="#" class="link">Privacy Policy</a>
+        </label>
+      </div>
+
+      <div class="checkbox-field">
+        <input type="checkbox" id="newsletter" />
+        <label for="newsletter">
+          Send me tips and updates about sleep health (optional)
+        </label>
+      </div>
+
+      <button type="submit" class="btn" id="submitBtn">Create Account</button>
+    </form>
+
+    <div class="divider">
+      <span>or</span>
+    </div>
+
+    <button class="btn secondary" id="demoBtn">Try Demo Mode</button>
+
+    <div class="links">
+      <span style="color: var(--muted); font-size: 0.9rem;">
+        Already have an account? 
+        <a href="signin.html" class="link">Sign in</a>
+      </span>
+      <a href="../index.html" class="link">← Back to home</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('signUpForm');
+    const errorMessage = document.getElementById('errorMessage');
+    const successMessage = document.getElementById('successMessage');
+    const demoBtn = document.getElementById('demoBtn');
+    const passwordInput = document.getElementById('password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+      successMessage.style.display = 'none';
+    }
+
+    function showSuccess(message) {
+      successMessage.textContent = message;
+      successMessage.style.display = 'block';
+      errorMessage.style.display = 'none';
+    }
+
+    function hideMessages() {
+      errorMessage.style.display = 'none';
+      successMessage.style.display = 'none';
+    }
+
+    function checkPasswordStrength(password) {
+      const length = password.length;
+      const hasUpper = /[A-Z]/.test(password);
+      const hasLower = /[a-z]/.test(password);
+      const hasNumber = /\d/.test(password);
+      const hasSpecial = /[!@#$%^&*]/.test(password);
+
+      let strength = 0;
+      if (length >= 8) strength++;
+      if (hasUpper) strength++;
+      if (hasLower) strength++;
+      if (hasNumber) strength++;
+      if (hasSpecial) strength++;
+
+      if (strength < 3) {
+        passwordStrength.textContent = 'Weak password';
+        passwordStrength.className = 'password-strength strength-weak';
+      } else if (strength < 4) {
+        passwordStrength.textContent = 'Medium strength';
+        passwordStrength.className = 'password-strength strength-medium';
+      } else {
+        passwordStrength.textContent = 'Strong password';
+        passwordStrength.className = 'password-strength strength-strong';
+      }
+
+      return strength >= 3;
+    }
+
+    passwordInput.addEventListener('input', function() {
+      checkPasswordStrength(this.value);
+    });
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      hideMessages();
+
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const terms = document.getElementById('terms').checked;
+      const newsletter = document.getElementById('newsletter').checked;
+
+      // Validation
+      if (!firstName || !lastName || !email || !password || !confirmPassword) {
+        showError('Please fill in all required fields');
+        return;
+      }
+
+      if (!terms) {
+        showError('Please accept the Terms of Service and Privacy Policy');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showError('Passwords do not match');
+        return;
+      }
+
+      if (!checkPasswordStrength(password)) {
+        showError('Please choose a stronger password');
+        return;
+      }
+
+      // Email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        showError('Please enter a valid email address');
+        return;
+      }
+
+      // Simulate account creation
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+
+      setTimeout(() => {
+        // Store user data (in a real app, this would be sent to a server)
+        const userData = {
+          firstName,
+          lastName,
+          email,
+          newsletter,
+          createdAt: new Date().toISOString()
+        };
+
+        localStorage.setItem('snoozebuddy_user', JSON.stringify(userData));
+        
+        showSuccess('Account created successfully! Redirecting...');
+        
+        // Redirect to main app after a short delay
+        setTimeout(() => {
+          window.location.href = '../index.html';
+        }, 2000);
+      }, 1500);
+    });
+
+    // Demo mode button
+    demoBtn.addEventListener('click', function() {
+      window.location.href = 'signin.html';
+    });
+
+    // Check if user is already signed in
+    const currentUser = localStorage.getItem('snoozebuddy_user');
+    if (currentUser) {
+      window.location.href = '../index.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign In — SnoozeBuddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* Aesthetic palette — blues & lavenders */
+      --bg: #0e1226;              /* deep indigo */
+      --bg-alt: #151a33;          /* slightly lighter */
+      --card: #1a2040;            /* card background */
+      --muted: #aeb6d6;           /* subdued text */
+      --text: #e8ecff;            /* main text */
+      --accent-1: #6c7cff;        /* periwinkle */
+      --accent-2: #b798ff;        /* lavender */
+      --accent-3: #7ad5ff;        /* soft blue */
+      --ring: rgba(186, 163, 255, .45);
+      --ok: #7affc0;              /* mint for success */
+      --warn: #ffd37a;            /* warm accent */
+      --error: #ff7a9e;           /* rose */
+      --shadow: 0 10px 25px rgba(0,0,0,.35), 0 4px 12px rgba(108,124,255,.12);
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 12px;
+    }
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background: radial-gradient(1200px 800px at 20% -10%, #222a57 0%, transparent 60%), radial-gradient(1000px 700px at 120% 20%, #412a6e 0%, transparent 60%), var(--bg);
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;
+    }
+
+    .auth-container{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02)), var(--card);
+      border: 1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .brand{
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .logo{
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-1));
+      box-shadow: var(--shadow);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b0f22;
+      font-size: 1.8rem;
+    }
+
+    .brand h1{
+      font-size: 1.8rem;
+      margin: 0;
+      letter-spacing: .2px;
+    }
+
+    .brand p{
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .form{
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .field{
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .field label{
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .field input{
+      background: var(--bg-alt);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      outline: none;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .field input:focus{
+      box-shadow: 0 0 0 3px var(--ring);
+      border-color: transparent;
+    }
+
+    .field input::placeholder{
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .btn{
+      background: linear-gradient(135deg, var(--accent-3), var(--accent-1));
+      color: #0b0f22;
+      border: none;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover{
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+
+    .btn:active{
+      transform: translateY(1px);
+    }
+
+    .btn.secondary{
+      background: transparent;
+      color: var(--accent-3);
+      border: 1px solid rgba(122, 213, 255, .25);
+    }
+
+    .btn.secondary:hover{
+      background: rgba(122, 213, 255, .08);
+    }
+
+    .divider{
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .divider::before,
+    .divider::after{
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,.08);
+    }
+
+    .divider span{
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .links{
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .link{
+      color: var(--accent-3);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s ease;
+    }
+
+    .link:hover{
+      color: var(--accent-2);
+    }
+
+    .error-message{
+      background: rgba(255, 122, 158, .1);
+      border: 1px solid rgba(255, 122, 158, .25);
+      color: var(--error);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .success-message{
+      background: rgba(122, 255, 192, .1);
+      border: 1px solid rgba(122, 255, 192, .25);
+      color: var(--ok);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .forgot-password{
+      text-align: right;
+      margin-top: 8px;
+    }
+
+    .forgot-password .link{
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 480px){
+      .auth-container{
+        padding: 32px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="brand">
+      <div class="logo">Zz</div>
+      <div>
+        <h1>Welcome back</h1>
+        <p>Sign in to continue your sleep journey</p>
+      </div>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+    <div class="success-message" id="successMessage"></div>
+
+    <form class="form" id="signInForm">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="your@email.com" required />
+      </div>
+      
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required />
+        <div class="forgot-password">
+          <a href="forgot-password.html" class="link">Forgot password?</a>
+        </div>
+      </div>
+
+      <button type="submit" class="btn">Sign In</button>
+    </form>
+
+    <div class="divider">
+      <span>or</span>
+    </div>
+
+    <button class="btn secondary" id="demoBtn">Try Demo Mode</button>
+
+    <div class="links">
+      <span style="color: var(--muted); font-size: 0.9rem;">
+        Don't have an account? 
+        <a href="signup.html" class="link">Sign up</a>
+      </span>
+      <a href="../index.html" class="link">← Back to home</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('signInForm');
+    const errorMessage = document.getElementById('errorMessage');
+    const successMessage = document.getElementById('successMessage');
+    const demoBtn = document.getElementById('demoBtn');
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+      successMessage.style.display = 'none';
+    }
+
+    function showSuccess(message) {
+      successMessage.textContent = message;
+      successMessage.style.display = 'block';
+      errorMessage.style.display = 'none';
+    }
+
+    function hideMessages() {
+      errorMessage.style.display = 'none';
+      successMessage.style.display = 'none';
+    }
+
+    // Demo users for testing
+    const demoUsers = [
+      { email: 'demo@snoozebuddy.com', password: 'demo123' },
+      { email: 'test@example.com', password: 'password' }
+    ];
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      hideMessages();
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      // Simple validation
+      if (!email || !password) {
+        showError('Please fill in all fields');
+        return;
+      }
+
+      // Check against demo users (in a real app, this would be an API call)
+      const user = demoUsers.find(u => u.email === email && u.password === password);
+      
+      if (user) {
+        // Store user session
+        localStorage.setItem('snoozebuddy_user', JSON.stringify({
+          email: user.email,
+          signedInAt: new Date().toISOString()
+        }));
+        
+        showSuccess('Signing in...');
+        
+        // Redirect to main app after a short delay
+        setTimeout(() => {
+          window.location.href = '../index.html';
+        }, 1000);
+      } else {
+        showError('Invalid email or password');
+      }
+    });
+
+    // Demo mode button
+    demoBtn.addEventListener('click', function() {
+      // Auto-fill demo credentials
+      document.getElementById('email').value = 'demo@snoozebuddy.com';
+      document.getElementById('password').value = 'demo123';
+      
+      showSuccess('Demo credentials loaded. Click Sign In to continue.');
+    });
+
+    // Check if user is already signed in
+    const currentUser = localStorage.getItem('snoozebuddy_user');
+    if (currentUser) {
+      window.location.href = '../index.html';
+    }
+  </script>
+</body>
+</html>

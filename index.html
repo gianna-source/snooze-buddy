@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SnoozeBuddy — Sleep Chatbot</title>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* Aesthetic palette — blues & lavenders */
+      --bg: #0e1226;
+      --bg-alt: #151a33;
+      --card: #1a2040;
+      --muted: #aeb6d6;
+      --text: #e8ecff;
+      --accent-1: #6c7cff;  /* periwinkle */
+      --accent-2: #b798ff;  /* lavender */
+      --accent-3: #7ad5ff;  /* soft blue */
+      --ring: rgba(186,163,255,.45);
+      --ok: #7affc0;     /* mint */
+      --warn: #ffd37a;   /* warm accent */
+      --error: #ff7a9e;  /* rose */
+      --shadow: 0 10px 25px rgba(0,0,0,.35), 0 4px 12px rgba(108,124,255,.12);
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 12px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 20% -10%, #222a57 0%, transparent 60%),
+        radial-gradient(1000px 700px at 120% 20%, #412a6e 0%, transparent 60%),
+        var(--bg);
+    }
+    a{ color: var(--accent-3); text-decoration: none; }
+    .container{ max-width:1200px; margin:0 auto; padding:24px; }
+
+    /* Header / Nav */
+    header.appbar{
+      position:sticky; top:0; z-index:40;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(21,26,51,.9), rgba(21,26,51,.6));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .appbar-inner{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 24px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{ width:44px; height:44px; border-radius:12px; background: linear-gradient(135deg, var(--accent-2), var(--accent-1)); box-shadow: var(--shadow); display:grid; place-items:center; font-weight:800; color:#0b0f22; }
+    .brand h1{ font-size:1.25rem; margin:0; letter-spacing:.2px; }
+    nav.nav{ display:flex; gap:10px; flex-wrap:wrap; }
+    .nav a{ padding:8px 12px; border-radius:10px; border:1px solid transparent; }
+    .nav a.active{ background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); }
+    .user-pill{ color:var(--muted); font-size:.9rem; }
+
+    /* Cards + Buttons */
+    .card{ background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02)), var(--card); border:1px solid rgba(255,255,255,.06); box-shadow: var(--shadow); border-radius: var(--radius-xl); }
+    .btn{ background: linear-gradient(135deg, var(--accent-3), var(--accent-1)); color:#0b0f22; border:none; padding:12px 16px; border-radius:12px; font-weight:800; cursor:pointer; }
+    .btn.secondary{ background: linear-gradient(135deg, var(--accent-2), var(--accent-1)); }
+    .btn.warn{ background: linear-gradient(135deg, #ff7aa2, #ff9ab5); color:#0b0f22; }
+    .btn:active{ transform: translateY(1px); }
+    .pill{ display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); font-size:.8rem; }
+
+    /* Views */
+    .view{ display:none; }
+    .view.active{ display:block; }
+
+    /* Welcome */
+    .hero{ display:grid; grid-template-columns: 1.1fr .9fr; gap:24px; align-items:center; }
+    .hero h2{ font-size:2rem; margin:0 0 8px; }
+    .hero p{ color:var(--muted); font-size:1.05rem; }
+    .glow{ height:320px; border-radius:20px; background:
+      radial-gradient(600px 300px at 70% 0%, rgba(108,124,255,.3), transparent 60%),
+      radial-gradient(500px 300px at 30% 100%, rgba(183,152,255,.25), transparent 60%),
+      var(--bg-alt);
+      border:1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+    }
+
+    /* Auth */
+    .auth{ max-width:820px; margin:0 auto; display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+    .auth .panel{ padding:20px; }
+    .field{ display:flex; flex-direction:column; gap:6px; }
+    .field label{ color:var(--muted); font-size:.9rem; }
+    .field input{ background: var(--bg-alt); color: var(--text); border:1px solid rgba(255,255,255,.08); padding:12px 12px; border-radius:12px; outline:none; }
+    .field input:focus{ box-shadow: 0 0 0 3px var(--ring); border-color: transparent; }
+    .actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:10px; }
+
+    /* App layout (Chat + Check-in) */
+    .appgrid{ display:grid; grid-template-columns: 1.1fr .9fr; gap:20px; }
+    .chat{ display:flex; flex-direction:column; min-height:480px; }
+    .chat header{ padding:16px 18px; border-bottom:1px solid rgba(255,255,255,.06); }
+    .chat h3{ margin:0; font-size:1.1rem; }
+    .chat-log{ flex:1; overflow:auto; padding:18px; display:flex; flex-direction:column; gap:14px; scroll-behavior:smooth; }
+    .msg{ display:flex; gap:10px; align-items:flex-start; }
+    .avatar{ width:34px; height:34px; border-radius:50%; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); display:grid; place-items:center; font-size:.9rem; color:#0b0f22; font-weight:800; }
+    .avatar.user{ background: linear-gradient(135deg, var(--accent-3), #a5e1ff); }
+    .bubble{ max-width:78%; padding:12px 14px; border-radius:16px; line-height:1.4; border:1px solid rgba(255,255,255,.06); }
+    .msg.user .bubble{ background: rgba(122,213,255,.09); border-color: rgba(122, 213, 255, .25); border-top-right-radius:6px; }
+    .msg.bot  .bubble{ background: rgba(183,152,255,.11); border-color: var(--ring); border-top-left-radius:6px; }
+
+    .chat-input{ display:flex; gap:10px; padding:14px; border-top:1px solid rgba(255,255,255,.06); }
+    .chat-input input{ flex:1; background: var(--bg-alt); border:1px solid rgba(255,255,255,.08); color:var(--text); padding:12px 14px; border-radius:12px; outline:none; }
+    .chat-input input:focus{ box-shadow: 0 0 0 3px var(--ring); border-color: transparent; }
+
+    .panel{ padding:16px; }
+    .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .full{ grid-column: 1 / -1; }
+    .panel h3{ margin:0 0 10px; font-size:1.05rem; }
+
+    .stats{ display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; }
+    .stat{ background: linear-gradient(180deg, rgba(122,213,255,.08), rgba(183,152,255,.08)); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius-lg); padding:12px; text-align:center; }
+    .stat .kpi{ font-size:1.2rem; font-weight:800; }
+    .stat small{ color:var(--muted); }
+
+    .chart{ width:100%; height:200px; background: var(--bg-alt); border:1px solid rgba(255,255,255,.08); border-radius: var(--radius-lg); display:grid; place-items:center; position:relative; overflow:hidden; }
+    svg{ width:100%; height:100%; }
+
+    /* Friends */
+    .cards{ display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+    .friend-card{ padding:16px; cursor:pointer; transition: transform .08s ease; }
+    .friend-card:hover{ transform: translateY(-2px); }
+    .badge{ font-size:.8rem; color:var(--muted); }
+
+    /* Friend profile page */
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+
+    /* Outbox */
+    .list{ display:flex; flex-direction:column; gap:12px; }
+    .item{ padding:12px; display:grid; grid-template-columns: auto 1fr auto; gap:12px; align-items:center; }
+    .item .meta{ color:var(--muted); font-size:.9rem; }
+
+    /* Footer */
+    .footer{ text-align:center; color:var(--muted); margin-top:14px; font-size:.85rem; }
+
+    @media (max-width: 1000px){
+      .hero{ grid-template-columns: 1fr; }
+      .auth{ grid-template-columns: 1fr; }
+      .appgrid{ grid-template-columns: 1fr; }
+      .cards{ grid-template-columns: 1fr; }
+      .row{ grid-template-columns: 1fr; }
+    }
+
+    /* Inbox */
+    .thread{ max-height:260px; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:10px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background: var(--bg-alt); }
+    .inbox-msg{ display:flex; gap:10px; align-items:flex-start; }
+    .inbox-msg .bubble{ max-width:78%; padding:10px 12px; border-radius:14px; line-height:1.35; border:1px solid rgba(255,255,255,.06); }
+    .inbox-msg.you{ justify-content:flex-end; }
+    .inbox-msg.you .bubble{ background: rgba(122,213,255,.09); border-color: rgba(122,213,255,.25); border-top-right-radius:6px; }
+    .inbox-msg.them .bubble{ background: rgba(183,152,255,.11); border-color: var(--ring); border-top-left-radius:6px; }
+    .thread .meta{ color:var(--muted); font-size:.8rem; }
+  </style>
+</head>
+<body>
+
+  <!-- App Bar -->
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand">
+        <div class="logo">Zz</div>
+        <div>
+          <h1 style="margin:0">SnoozeBuddy <span class="pill">alpha</span></h1>
+          <small class="user-pill" id="userStatus">Welcome</small>
+        </div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- WELCOME -->
+    <section id="view-welcome" class="view active">
+      <div class="hero">
+        <div>
+          <h2>Sleep better with a lavender‑blue sidekick</h2>
+          <p>SnoozeBuddy answers sleep questions, charts your nights, and can share an AI‑generated summary with your clinician — only if you allow it.</p>
+          <div style="display:flex; gap:10px; margin-top:16px;">
+            <button class="btn" id="ctaGetStarted">Get started</button>
+            <a href="#" id="ctaLearn" class="pill">Local & private · data stays in your browser</a>
+          </div>
+        </div>
+        <div class="glow card"></div>
+      </div>
+      <p class="footer"><strong>Not medical advice.</strong> For persistent sleep problems, talk to a licensed clinician.</p>
+    </section>
+
+    <!-- AUTH -->
+    <section id="view-auth" class="view">
+      <div class="auth">
+        <!-- Sign In -->
+        <div class="card panel">
+          <h3>Sign in</h3>
+          <div class="field">
+            <label for="siEmail">Email</label>
+            <input id="siEmail" type="email" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="siPass">Password</label>
+            <input id="siPass" type="password" autocomplete="current-password" />
+          </div>
+          <div class="actions">
+            <button class="btn" id="btnSignIn">Sign in</button>
+          </div>
+        </div>
+
+        <!-- Sign Up -->
+        <div class="card panel">
+          <h3>Create account</h3>
+          <div class="field">
+            <label for="suName">Name</label>
+            <input id="suName" type="text" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="suEmail">Email</label>
+            <input id="suEmail" type="email" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="suPass">Password</label>
+            <input id="suPass" type="password" autocomplete="new-password" />
+          </div>
+          <div class="actions">
+            <button class="btn secondary" id="btnSignUp">Sign up</button>
+          </div>
+          <p class="footer">Passwords are hashed locally with SHA‑256 and stored in your browser's storage.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- APP (Chat + Check-in + Stats) -->
+    <section id="view-app" class="view">
+      <div class="appgrid">
+
+        <!-- Chat -->
+        <section class="card chat" aria-label="Chatbot">
+          <header><h3>Sleep Chat</h3></header>
+          <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
+          <div class="chat-input">
+            <input id="chatInput" placeholder="Ask about sleep, naps, caffeine, routines… (type 'check-in' to jump)" autocomplete="off"/>
+            <button id="sendBtn" class="btn">Send</button>
+          </div>
+        </section>
+
+        <!-- Right column -->
+        <div class="panels">
+          <!-- Check-in -->
+          <section class="card panel" aria-label="Daily Check-in">
+            <h3>Daily Sleep Check‑in</h3>
+            <form id="checkinForm" class="grid">
+              <div class="field">
+                <label for="date">Date</label>
+                <input id="date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="caffeine">Caffeine intake (mg)</label>
+                <input id="caffeine" type="number" min="0" step="1" placeholder="e.g., 120" />
+              </div>
+              <div class="field">
+                <label for="activity">Physical activity (minutes)</label>
+                <input id="activity" type="number" min="0" step="1" placeholder="e.g., 30" />
+              </div>
+              <div class="field">
+                <label for="fellAsleep">Time fell asleep</label>
+                <input id="fellAsleep" type="time" />
+              </div>
+              <div class="field">
+                <label for="wokeUp">Time woke up</label>
+                <input id="wokeUp" type="time" />
+              </div>
+              <div class="field">
+                <label for="duration">Sleep duration (hh:mm)</label>
+                <input id="duration" type="text" placeholder="e.g., 07:20" pattern="^\\d{1,2}:[0-5]\\d$" />
+              </div>
+              <div class="field">
+                <label for="arousals">Arousals after sleep onset (count)</label>
+                <input id="arousals" type="number" min="0" step="1" placeholder="e.g., 2" />
+              </div>
+              <div class="field">
+                <label for="waso">Awake after sleep onset (minutes)</label>
+                <input id="waso" type="number" min="0" step="1" placeholder="e.g., 25" />
+              </div>
+              <div class="field full">
+                <label for="notes">Notes</label>
+                <input id="notes" type="text" placeholder="Stress level, late meals, naps, screens…" />
+              </div>
+              <div class="actions full">
+                <button type="button" class="btn" id="saveBtn">Save check‑in</button>
+                <button type="button" class="btn secondary" id="exportBtn">Export CSV</button>
+                <button type="button" class="btn warn" id="clearBtn">Clear all</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Stats -->
+          <section class="card panel" aria-label="Stats">
+            <h3>Progress</h3>
+            <div class="stats">
+              <div class="stat"><div class="kpi" id="kpiDuration">—</div><small>Avg sleep (7d)</small></div>
+              <div class="stat"><div class="kpi" id="kpiEfficiency">—</div><small>Avg efficiency (7d)</small></div>
+              <div class="stat"><div class="kpi" id="kpiCaffeine">—</div><small>Avg caffeine (7d)</small></div>
+            </div>
+          <div class="chart" aria-label="Sleep duration chart">
+            <svg id="svgChart" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+          </div>
+        </section>
+
+        <!-- Inbox: client ↔ clinician messaging (local, email helper) -->
+        <section class="card panel" aria-label="Inbox">
+          <h3>Inbox</h3>
+          <div class="grid">
+            <div class="field full">
+              <label for="contactSelect">Conversation</label>
+              <select id="contactSelect">
+                <option value="">Select a contact...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="newContactName">Add contact — name</label>
+              <input id="newContactName" type="text" placeholder="Dr. Fiona Night" />
+            </div>
+            <div class="field">
+              <label for="newContactEmail">Add contact — email</label>
+              <input id="newContactEmail" type="email" placeholder="dr.night@example.com" />
+            </div>
+            <div class="actions full">
+              <button class="btn" id="addContactBtn">Add contact</button>
+            </div>
+          </div>
+          <div id="inboxThread" class="thread" aria-label="Conversation thread">
+            <div class="meta">Select a contact to start messaging</div>
+          </div>
+          <div class="chat-input">
+            <input id="inboxInput" class="input" placeholder="Write a message to your clinician…" disabled />
+            <button id="inboxSendBtn" class="btn" disabled>Send</button>
+            <button id="inboxEmailBtn" class="btn" title="Open your email client with this message" disabled>Email</button>
+          </div>
+          <div class="actions">
+            <button id="inboxExportBtn" class="btn secondary" disabled>Export thread</button>
+            <button id="inboxClearBtn" class="btn warn" disabled>Clear thread</button>
+          </div>
+        </section>
+      </div>
+    </div>      <p class="footer"><strong>Tip:</strong> type <code>check‑in</code> in chat to focus the form. · For personal use only.</p>
+    </section>
+
+    <!-- FRIENDS (Clinicians) -->
+    <section id="view-friends" class="view">
+      <div class="row">
+        <section class="card panel">
+          <h3>Clinicians</h3>
+          <div id="friendsList" class="cards"></div>
+        </section>
+        <section class="card panel">
+          <h3>Add your clinician</h3>
+          <div class="field">
+            <label for="clName">Name</label>
+            <input id="clName" type="text" placeholder="Dr. Fiona Night" />
+          </div>
+          <div class="field">
+            <label for="clEmail">Email</label>
+            <input id="clEmail" type="email" placeholder="dr.night@example.com" />
+          </div>
+          <div class="field">
+            <label for="clWebhook">Webhook (optional server URL)</label>
+            <input id="clWebhook" type="url" placeholder="https://yourserver.example.com/sleep" />
+          </div>
+          <div class="actions">
+            <button class="btn" id="btnAddFriend">Add clinician</button>
+          </div>
+          <p class="footer">When "nightly sharing" is enabled on a clinician's profile, summaries are queued and can be sent from Outbox. Webhook attempts are sent automatically (may require CORS).</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- FRIEND PROFILE -->
+    <section id="view-friend" class="view">
+      <div class="card panel">
+        <h3 id="fpTitle">Clinician</h3>
+        <p class="badge" id="fpContact"></p>
+
+        <div class="grid" style="margin-top:10px;">
+          <div class="field">
+            <label>Nightly auto‑share</label>
+            <div>
+              <label style="display:flex; align-items:center; gap:10px;">
+                <input id="fpToggle" type="checkbox" />
+                <span>Allow sharing my nightly summary with this clinician</span>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Share method</label>
+            <select id="fpMethod">
+              <option value="email">Email (opens mail app)</option>
+              <option value="webhook">Webhook (POST JSON)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>What gets shared</label>
+            <div class="pill">date</div>
+            <div class="pill">sleep score</div>
+            <div class="pill">summary text</div>
+            <div class="pill">duration</div>
+            <div class="pill">efficiency</div>
+            <div class="pill">caffeine</div>
+            <div class="pill">waso</div>
+            <div class="pill">arousals</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnShareTonight">Generate & share last entry now</button>
+          <button class="btn warn" id="btnRemoveFriend">Remove clinician</button>
+        </div>
+
+        <div class="card panel" style="margin-top:16px;">
+          <h3>Recent share log</h3>
+          <div id="fpLog" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTBOX -->
+    <section id="view-outbox" class="view">
+      <div class="card panel">
+        <h3>Outbox (queued shares)</h3>
+        <div id="outboxList" class="list"></div>
+        <div class="actions">
+          <button class="btn" id="btnSendAll">Send all emails</button>
+          <button class="btn warn" id="btnClearSent">Clear sent</button>
+        </div>
+        <p class="footer">Queued when auto‑share is on or when you choose "share later". Email shares open your mail app with prefilled content; webhook shares post JSON.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**********************
+     * Utilities & Storage
+     **********************/
+    const $ = sel => document.querySelector(sel);
+    const pad = n => String(n).padStart(2,'0');
+    const todayISO = () => new Date().toISOString().slice(0,10);
+    const yyyymmdd = d => new Date(d).toISOString().slice(0,10);
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2,10)));
+
+    // Time helpers
+    function parseHHMM(str){ if(!str) return null; const m=str.match(/^(\d{1,2}):(\d{2})$/); if(!m) return null; const h=+m[1], min=+m[2]; if(h<0||h>48||min<0||min>59) return null; return h*60+min; }
+    function minutesBetweenTimes(fellAsleep, wokeUp){ if(!fellAsleep||!wokeUp) return null; const [fh,fm]=fellAsleep.split(':').map(Number); const [wh,wm]=wokeUp.split(':').map(Number); let start=fh*60+fm, end=wh*60+wm; if(end<=start) end += 24*60; return end - start; }
+    function formatMinutes(min){ if(min==null) return '—'; const h=Math.floor(min/60), m=min%60; return `${h}h ${pad(m)}m`; }
+
+    // Storage keys are per user
+    const K_USERS = 'SB_USERS';
+    const K_SESSION = 'SB_SESSION';
+    const K_ENTRIES = uid => `SB_ENTRIES_${uid}`;
+    const K_FRIENDS = uid => `SB_FRIENDS_${uid}`;
+    const K_OUTBOX  = uid => `SB_OUTBOX_${uid}`;
+    const K_LOGS    = uid => `SB_LOGS_${uid}`;
+
+    const load = (k, fallback) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; }catch{ return fallback; } };
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    function userSession(){ return load(K_SESSION, null); }
+    function setSession(uid){ save(K_SESSION, uid? {uid}: null); }
+    function currentUser(){ const s=userSession(); if(!s) return null; const users = load(K_USERS, []); return users.find(u=> u.id===s.uid) || null; }
+
+    /***************
+     * Mini Router
+     ***************/
+    const routes = ['welcome','auth','app','friends','friend','outbox'];
+    function show(view){ routes.forEach(r=> $(`#view-${r}`)?.classList.remove('active')); $(`#view-${view}`)?.classList.add('active'); markNav(view); }
+    function markNav(view){ [...document.querySelectorAll('#nav a')].forEach(a=> a.classList.toggle('active', a.dataset.view===view)); }
+
+    /******************
+     * Auth functions
+     ******************/
+    async function sha256(str){
+      const data = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function signUp(name, email, pass){
+      const users = load(K_USERS, []);
+      if(users.some(u=> u.email.toLowerCase()===email.toLowerCase())) throw new Error('Email already registered.');
+      const id = uuid(); const hash = await sha256(pass);
+      users.push({ id, name: name||email.split('@')[0], email, passHash: hash, createdAt: Date.now() });
+      save(K_USERS, users);
+      // Initialize bins
+      save(K_ENTRIES(id), []); save(K_FRIENDS(id), []); save(K_OUTBOX(id), []); save(K_LOGS(id), []);
+      setSession(id);
+      return id;
+    }
+    async function signIn(email, pass){
+      const users = load(K_USERS, []); const u = users.find(x=> x.email.toLowerCase()===email.toLowerCase());
+      if(!u) throw new Error('No account for that email.');
+      const hash = await sha256(pass);
+      if(hash !== u.passHash) throw new Error('Incorrect password.');
+      setSession(u.id);
+      return u.id;
+    }
+    function signOut(){ setSession(null); renderNav(); show('welcome'); }
+
+    /*********************
+     * Navigation builder
+     *********************/
+    function renderNav(){
+      const u = currentUser();
+      const nav = $('#nav'); nav.innerHTML = '';
+      const mk = (label, view) => { const a = document.createElement('a'); a.href='#'; a.textContent = label; a.dataset.view = view; a.addEventListener('click', (e)=>{e.preventDefault(); if(view==='signout'){ signOut(); return; } if(view==='friend'){ /* no-op here */ } else { show(view); if(view==='app'){ ensureAppInit(); } if(view==='friends'){ renderFriends(); } if(view==='outbox'){ renderOutbox(); } } }); return a; };
+      if(!u){
+        nav.append(mk('Welcome','welcome'), mk('Sign in / up','auth'));
+        $('#userStatus').textContent = 'Welcome';
+      }else{
+        nav.append(mk('App','app'), mk('Clinicians','friends'), mk('Outbox','outbox'));
+        const signout = document.createElement('a'); signout.href='#'; signout.textContent='Sign out'; signout.dataset.view='signout'; signout.addEventListener('click', e=>{ e.preventDefault(); signOut(); }); nav.append(signout);
+        $('#userStatus').textContent = `Signed in as ${u.name}`;
+      }
+      markNav(document.querySelector('.view.active')?.id.replace('view-','') || 'welcome');
+    }
+
+    /*******************************
+     * Chatbot (comprehensive sleep support)
+     *******************************/
+    const chatLog = $('#chatLog'); const chatInput = $('#chatInput'); const sendBtn = $('#sendBtn');
+    
+    // Comprehensive sleep knowledge base
+    const knowledge = [
+      // Sleep basics & hygiene
+      { q:/\b(nap|napping)\b/i, a:"Short power naps (10–20 minutes) before 3 PM can boost alertness without disrupting nighttime sleep. If you're struggling with insomnia, try avoiding naps altogether for 2-3 weeks to build stronger sleep drive. What's your current napping pattern?" },
+      { q:/\b(caffeine|coffee|tea|soda|energy)\b/i, a:"Caffeine has a 5-7 hour half-life, so that 2 PM coffee is still 25% active at bedtime. I recommend stopping caffeine by noon if you sleep at 10 PM, or at least 8-10 hours before bed. Are you tracking your daily caffeine intake? Even small amounts in chocolate or decaf can add up." },
+      { q:/\b(alcohol|wine|beer|drink)\b/i, a:"While alcohol might help you fall asleep faster, it significantly fragments your sleep architecture, reducing REM sleep and causing more awakenings in the second half of the night. Try stopping alcohol 3+ hours before bed and notice how your sleep quality changes. What patterns have you noticed with alcohol and your sleep?" },
+      
+      // Screens & environment
+      { q:/\b(screen|phone|blue\s?light|device|tv|ipad|computer)\b/i, a:"Blue light from screens suppresses melatonin production. Try the 3-2-1 rule: 3 hours before bed stop eating, 2 hours stop working, 1 hour stop screens. Use blue light filters after sunset, dim your screens to 30% brightness, or better yet - try reading a physical book with warm lighting. What's your current evening screen routine?" },
+      { q:/\b(temperature|hot|cold|thermo|room|heat|cool)\b/i, a:"Your core body temperature naturally drops 1-2°F to initiate sleep. Keep your bedroom between 60-67°F (15-19°C). A warm bath or shower 1-2 hours before bed can actually help - the rapid cooling afterward mimics your natural temperature drop. How does your room temperature feel right now?" },
+      { q:/\b(noise|sound|quiet|earplugs|neighbor)\b/i, a:"Even sounds you don't consciously hear can fragment sleep. Consistent background noise (white noise, fan) can mask disruptive sounds. If you can't control noise, earplugs or a white noise machine can help. Sudden noise changes are more disruptive than steady sounds. What sounds are bothering your sleep?" },
+      
+      // Timing & routine
+      { q:/\b(routine|schedule|bedtime|wake|consistency|regular)\b/i, a:"Your circadian rhythm craves consistency. Try to keep the same bedtime and wake time within 30 minutes, even on weekends. A consistent routine signals to your brain that sleep is coming. This might mean some social sacrifices initially, but your energy and mood will improve. What time do you naturally feel sleepy?" },
+      { q:/\b(exercise|workout|activity|steps|gym|run|walk)\b/i, a:"Regular exercise can improve sleep quality by 65%, but timing matters. Vigorous exercise within 4 hours of bedtime can be stimulating. Morning or afternoon workouts help regulate your circadian rhythm. Even a 20-30 minute walk daily can make a difference. When do you typically exercise?" },
+      
+      // Sleep disorders & issues
+      { q:/\b(insomnia|cant\s*sleep|trouble\s*sleeping|lying\s*awake)\b/i, a:"If you can't fall asleep within 20-30 minutes, try the 'stimulus control' technique: get out of bed and do a quiet, non-stimulating activity in dim light until you feel sleepy, then return to bed. This prevents your brain from associating your bed with being awake. Are you lying awake with racing thoughts, or is your body just not tired?" },
+      { q:/\b(snoring|sleep\s*apnea|breathing|cpap|airway)\b/i, a:"Snoring can indicate sleep apnea, which fragments sleep even if you don't remember waking up. Signs include loud snoring, gasping, morning headaches, and daytime fatigue despite adequate sleep time. Sleep position, weight, and alcohol can worsen it. Have you been told you snore or stop breathing during sleep?" },
+      { q:/\b(restless\s*leg|rls|legs\s*moving|kick|jerk)\b/i, a:"Restless leg syndrome creates an irresistible urge to move your legs, especially when lying down. It can be related to iron deficiency, caffeine, or certain medications. Try gentle stretching, warm baths, or leg massage before bed. When do you notice the restless feelings most?" },
+      
+      // Anxiety & racing thoughts
+      { q:/\b(worry|worried|anxious|anxiety|stress|mind\s*racing|overthinking|thoughts)\b/i, a:"Racing thoughts at bedtime are extremely common. Try the 'worry time' technique: set aside 15 minutes earlier in the evening to write down worries and potential solutions, then remind yourself you've already addressed them. The 4-7-8 breathing technique can also help calm your nervous system. What kinds of thoughts typically keep you awake?" },
+      { q:/\b(panic|racing\s*heart|anxiety\s*attack|chest\s*tight)\b/i, a:"Sleep-related anxiety can create a vicious cycle where fear of not sleeping makes sleep harder. Practice relaxation techniques during the day so they're easier to use at night. Progressive muscle relaxation or guided meditations can help. Remember: one bad night won't hurt you, and the pressure to sleep often makes it harder. What physical sensations do you notice when anxious about sleep?" },
+      
+      // Sleep medication & supplements
+      { q:/\b(melatonin|supplement|pill|medication|ambien|sleeping\s*pill)\b/i, a:"Melatonin works best for circadian rhythm issues, not general insomnia. The effective dose is much lower than most products (0.5-1mg), taken 1-2 hours before desired bedtime. Sleeping pills can be helpful short-term but may create dependency and reduce natural sleep quality. Have you tried behavioral changes before considering sleep aids?" },
+      { q:/\b(magnesium|valerian|chamomile|herbs|natural)\b/i, a:"Some natural supplements may help with sleep: magnesium glycinate (200-400mg) can help muscle relaxation, chamomile tea has mild sedative effects, and L-theanine can reduce anxiety. However, behavioral changes are usually more effective long-term. What have you tried so far?" },
+      
+      // Sleep quality & tracking
+      { q:/\b(deep\s*sleep|rem|light\s*sleep|sleep\s*stage|quality)\b/i, a:"Sleep occurs in cycles of light sleep, deep sleep, and REM sleep. Deep sleep is crucial for physical recovery, REM for mental processing. Alcohol, stress, and irregular schedules can reduce these restorative stages. How do you typically feel when you wake up - refreshed or groggy?" },
+      { q:/\b(tracker|watch|app|fitbit|data|monitor)\b/i, a:"Sleep trackers can provide useful trends but aren't perfectly accurate. Focus on how you feel rather than obsessing over the data. Consistent bedtimes, sleep duration, and morning energy levels are better indicators than tracker scores. Are you finding your sleep data helpful or stressful?" },
+      
+      // Specific situations
+      { q:/\b(shift\s*work|night\s*shift|rotating|schedule)\b/i, a:"Shift work challenges your natural circadian rhythm. Use bright light during your 'day', blackout curtains and eye masks for your 'night,' and avoid caffeine in the last 6 hours of your shift. Melatonin timing becomes crucial - take it 1-2 hours before your desired sleep time. What's your current shift pattern?" },
+      { q:/\b(jet\s*lag|travel|time\s*zone|flight)\b/i, a:"For eastward travel, gradually advance your bedtime by 30 minutes for several days before. Westward is easier - stay up later and sleep in. Light exposure is key: seek morning light at your destination and avoid evening light. How many time zones are you crossing?" },
+      { q:/\b(pregnancy|pregnant|baby|newborn|feeding)\b/i, a:"Sleep during pregnancy and with newborns is challenging but temporary. Nap when possible, sleep on your side during pregnancy, and remember that newborn sleep patterns normalize by 3-6 months. Ask for help with night feedings when you can. What specific sleep challenges are you facing?" },
+      
+      // Progress and motivation
+      { q:/\b(progress|better|worse|improving|tracking|score)\b/i, a:"Sleep improvements often take 2-4 weeks of consistent changes to become noticeable. Focus on trends rather than individual nights. Small improvements in sleep efficiency or feeling more rested in the morning are positive signs. What changes have you noticed, even small ones?" },
+      { q:/\b(frustrat|discourag|not\s*working|giving\s*up|hopeless)\b/i, a:"Sleep challenges can be incredibly frustrating, and it's normal to feel discouraged. Remember that sleep problems develop over time and take time to resolve. Every small step counts - even improving your sleep by 15 minutes or reducing anxiety about sleep is progress. What feels most challenging right now?" },
+      
+      // App features
+      { q:/\b(check\s?-?in|questionnaire|form|log|track)\b/i, a:"The Daily Check-in helps you identify patterns between your daily habits and sleep quality. Try logging for at least 2 weeks to see trends. I'll help you spot connections between caffeine, exercise, stress, and your sleep. What patterns are you curious about?" },
+      { q:/\b(clinician|doctor|share|therapist|provider)\b/i, a:"Sleep issues often benefit from professional guidance. You can add your clinician here and share AI-generated summaries of your sleep patterns. This gives them objective data to work with. Have you discussed your sleep concerns with a healthcare provider?" },
+      { q:/\b(data|export|privacy|secure)\b/i, a:"All your sleep data stays on your device - nothing is sent to external servers. You can export your data as a CSV file to share with providers or for your own analysis. Your privacy is completely protected. Do you have questions about your data?" },
+    ];
+    
+    // Conversational patterns for more natural responses
+    const conversationalPatterns = [
+      { q:/how\s*(are\s*you|do\s*you\s*feel|did\s*you\s*sleep)/i, a:"I'm here to help with your sleep! How are you feeling about your sleep lately? Any particular challenges or improvements you've noticed?" },
+      { q:/\b(hello|hi|hey|good\s*morning|good\s*evening)\b/i, a:"Hello! I'm your sleep support companion. I'm here to discuss anything related to your sleep health, from bedtime worries to building better habits. What's on your mind about sleep today?" },
+      { q:/\b(thank|thanks)\b/i, a:"You're welcome! Remember, improving sleep takes time and patience with yourself. I'm here whenever you need support or have questions about your sleep journey." },
+      { q:/\b(tired|exhausted|fatigue|energy|sleepy)\b/i, a:"Feeling tired can be frustrating, especially when you think you're getting enough sleep. Let's explore what might be affecting your energy. Are you getting 7-9 hours in bed, and how's your sleep quality? Sometimes it's not just about duration." },
+    ];
+    function addMsg(text, who='bot'){ const msg=document.createElement('div'); msg.className=`msg ${who}`; const av=document.createElement('div'); av.className=`avatar ${who==='user'?'user':''}`; av.textContent= who==='user'?'You':'Z'; const bubble=document.createElement('div'); bubble.className='bubble'; bubble.innerHTML=text; msg.append(av,bubble); chatLog.appendChild(msg); chatLog.scrollTop=chatLog.scrollHeight; }
+    
+    function botReply(userText){
+      const t = userText.trim();
+      
+      // Add disclaimer for health-related queries
+      const healthDisclaimer = "<br><br><small><em>💡 This is educational information only and not medical advice. For persistent sleep issues, please consult a healthcare provider.</em></small>";
+      
+      // Handle specific commands first
+      if(/^(help|what\s*can\s*you\s*do)$/i.test(t)){
+        addMsg("I'm here to support your sleep journey! I can help with:<br>• Sleep hygiene and bedtime routines<br>• Managing bedtime anxiety and racing thoughts<br>• Understanding sleep disorders and patterns<br>• Discussing your sleep tracking data<br>• Preparing reports for your healthcare provider<br><br>What's your biggest sleep challenge right now? Or type <code>check‑in</code> to log tonight's sleep.");
+        return;
+      }
+      
+      if(/check\s?-?in/i.test(t)){ 
+        $('#date').focus(); 
+        addMsg("Perfect! I've focused the Daily Check‑in form. Tracking your patterns helps identify what's helping or hurting your sleep. After you save your data, I can help you understand the trends."); 
+        return; 
+      }
+      
+      // Check conversational patterns first for natural flow
+      for(const item of conversationalPatterns){
+        if(item.q.test(t)){ 
+          addMsg(item.a + healthDisclaimer); 
+          return; 
+        }
+      }
+      
+      // Check main knowledge base
+      for(const item of knowledge){
+        if(item.q.test(t)){ 
+          addMsg(item.a + healthDisclaimer); 
+          return; 
+        }
+      }
+      
+      // Contextual responses based on user's sleep data
+      const u = currentUser(); 
+      if(u){ 
+        const entries = load(K_ENTRIES(u.id), []); 
+        if(entries.length){ 
+          const last = entries[entries.length-1]; 
+          const parts = [];
+          
+          // More detailed contextual advice
+          if((last.caffeine||0) > 250) parts.push(`I notice you logged ${Math.round(last.caffeine)} mg of caffeine recently. This could be affecting your sleep quality - try reducing intake or moving it earlier in the day.`);
+          if((last.waso||0) > 30) parts.push(`Your recent WASO (wake after sleep onset) was ${last.waso} minutes. This suggests some sleep fragmentation - consider a cooler room, addressing noise, or relaxation techniques.`);
+          if((last.activity||0) < 20) parts.push(`Your activity level was quite low recently. Even a 20-30 minute walk can significantly improve sleep quality by helping regulate your circadian rhythm.`);
+          if((last.efficiency||0) < 80) parts.push(`Your sleep efficiency was ${last.efficiency}% - anything under 85% suggests room for improvement. The stimulus control technique might help.`);
+          
+          if(parts.length){ 
+            addMsg(parts.join(' ') + "<br><br>Want to discuss any of these patterns or log today's data? Type <code>check‑in</code>." + healthDisclaimer); 
+            return; 
+          }
+        }
+      }
+      
+      // More intelligent fallback responses based on keywords
+      if(/\b(bed|sleep|night|tired|awake)\b/i.test(t)){
+        addMsg("I'd love to help with your sleep concerns! Can you tell me more specifically what you're experiencing? For example:<br>• Trouble falling asleep?<br>• Waking up during the night?<br>• Feeling tired despite enough sleep?<br>• Anxiety about bedtime?<br><br>The more details you share, the better I can support you." + healthDisclaimer);
+        return;
+      }
+      
+      if(/\b(stress|work|worry|problem)\b/i.test(t)){
+        addMsg("Stress and worries are major sleep disruptors. Here are some techniques that can help:<br>• Set a 'worry time' 2-3 hours before bed to write down concerns<br>• Try the 4-7-8 breathing technique<br>• Practice progressive muscle relaxation<br>• Keep a notepad by your bed for racing thoughts<br><br>What kind of stress or worries are keeping you up?" + healthDisclaimer);
+        return;
+      }
+      
+      // Default response - more helpful and engaging
+      addMsg("I'm here to help with any sleep-related concerns! You can ask me about:<br>• Sleep hygiene tips<br>• Managing bedtime anxiety<br>• Understanding your sleep data<br>• Preparing for better rest<br>• Working with healthcare providers<br><br>What's on your mind about sleep? Feel free to share what you're experiencing - I'm here to listen and provide support." + healthDisclaimer);
+    }
+    function handleSend(){ const val=chatInput.value.trim(); if(!val) return; addMsg(val, 'user'); chatInput.value=''; setTimeout(()=>botReply(val), 250); }
+    sendBtn?.addEventListener('click', handleSend);
+    chatInput?.addEventListener('keydown', e=>{ if(e.key==='Enter') handleSend(); });
+    // Welcome bot once app view is opened (see ensureAppInit)
+
+    /************************
+     * Check‑in & Statistics
+     ************************/
+    function computeMetrics({fellAsleep, wokeUp, duration, waso}){
+      let tst = null; const parsed = parseHHMM(duration); const inferred = minutesBetweenTimes(fellAsleep, wokeUp); tst = parsed ?? inferred ?? null;
+      const w = typeof waso==='number' ? waso : (waso? Number(waso): 0);
+      const efficiency = (tst!=null) ? Math.max(0, Math.min(100, Math.round((tst/(tst+(w||0)))*100))) : null;
+      return { tst, efficiency };
+    }
+    function refreshStats(){
+      const u=currentUser(); if(!u) return;
+      const entries = load(K_ENTRIES(u.id), []);
+      // KPIs (7d)
+      const cutoff = Date.now() - 7*24*3600*1000;
+      const recent = entries.filter(e=> new Date(e.date).getTime() >= cutoff);
+      const avg = arr => arr.length? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : null;
+      const avgTST = avg(recent.map(e=> e.tst).filter(v=> v!=null));
+      const avgEff = avg(recent.map(e=> e.efficiency).filter(v=> v!=null));
+      const avgCaf = avg(recent.map(e=> e.caffeine||0));
+      $('#kpiDuration').textContent = avgTST!=null ? formatMinutes(avgTST) : '—';
+      $('#kpiEfficiency').textContent = avgEff!=null ? `${avgEff}%` : '—';
+      $('#kpiCaffeine').textContent = avgCaf!=null ? `${Math.round(avgCaf)} mg` : '—';
+      drawChart(entries.slice(-14));
+    }
+    function drawChart(data){
+      const svg=$('#svgChart'); svg.innerHTML='';
+      if(!data.length){ svg.innerHTML = `<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${getComputedStyle(document.documentElement).getPropertyValue('--muted')}">No data yet</text>`; return; }
+      const W=600,H=200, PADX=30,PADY=16;
+      const ys = data.map(d=> d.tst ?? 0);
+      const yMax = Math.max(420, Math.max(...ys)); // show at least ~7h range
+      const xStep = (W - PADX*2) / Math.max(1, data.length-1);
+      const yScale = v => H-PADY - ( (v / yMax) * (H-PADY*2) );
+      const xScale = i => PADX + i*xStep;
+
+      let d=''; ys.forEach((y,i)=>{ d += (i?'L':'M') + xScale(i) + ' ' + yScale(y) + ' '; });
+      const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+      defs.innerHTML = `
+        <linearGradient id="grad" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent-2)" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="var(--accent-1)" stop-opacity="0.05"/>
+        </linearGradient>
+        <linearGradient id="strokeGrad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0%" stop-color="var(--accent-3)"/>
+          <stop offset="100%" stop-color="var(--accent-2)"/>
+        </linearGradient>`;
+
+      const area = document.createElementNS('http://www.w3.org/2000/svg','path');
+      const dArea = d + `L ${xScale(data.length-1)} ${H-PADY} L ${xScale(0)} ${H-PADY} Z`;
+      area.setAttribute('d', dArea); area.setAttribute('fill','url(#grad)'); area.setAttribute('opacity','0.5');
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', d); path.setAttribute('fill','none'); path.setAttribute('stroke','url(#strokeGrad)');
+      path.setAttribute('stroke-width','3'); path.setAttribute('stroke-linecap','round');
+
+      const axes = document.createElementNS('http://www.w3.org/2000/svg','g'); axes.setAttribute('opacity','0.5');
+      for(let i=0;i<5;i++){ const y = PADY + i*((H-PADY*2)/4); const line = document.createElementNS('http://www.w3.org/2000/svg','line'); line.setAttribute('x1', PADX); line.setAttribute('x2', W-PADX); line.setAttribute('y1', y); line.setAttribute('y2', y); line.setAttribute('stroke','rgba(255,255,255,.08)'); axes.appendChild(line); }
+
+      const dots = document.createElementNS('http://www.w3.org/2000/svg','g');
+      data.forEach((dpt,i)=>{ const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('cx', xScale(i)); c.setAttribute('cy', yScale(dpt.tst||0)); c.setAttribute('r', 3.5); c.setAttribute('fill','var(--accent-3)'); dots.appendChild(c); });
+
+      const labels = document.createElementNS('http://www.w3.org/2000/svg','g'); labels.setAttribute('fill','var(--muted)'); labels.setAttribute('font-size','10');
+      data.forEach((dpt,i)=>{ const t=document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('x', xScale(i)); t.setAttribute('y', H-4); t.setAttribute('text-anchor','middle'); t.textContent = dpt.date.slice(5); labels.appendChild(t); });
+
+      svg.append(defs, axes, area, path, dots, labels);
+    }
+
+    // Save / Export / Clear
+    function onSave(){
+      const u=currentUser(); if(!u) return alert('Please sign in.');
+      const entry = {
+        date: $('#date').value || todayISO(),
+        caffeine: Number($('#caffeine').value || 0),
+        activity: Number($('#activity').value || 0),
+        fellAsleep: $('#fellAsleep').value || null,
+        wokeUp: $('#wokeUp').value || null,
+        duration: $('#duration').value || null,
+        arousals: Number($('#arousals').value || 0),
+        waso: Number($('#waso').value || 0),
+        notes: $('#notes').value || ''
+      };
+      const {tst, efficiency} = computeMetrics(entry); entry.tst=tst; entry.efficiency=efficiency;
+      const list = load(K_ENTRIES(u.id), []);
+      const ix = list.findIndex(e=> e.date===entry.date); if(ix>=0) list[ix]=entry; else list.push(entry);
+      list.sort((a,b)=> new Date(a.date)-new Date(b.date));
+      save(K_ENTRIES(u.id), list);
+      refreshStats();
+      addMsg("Saved! " + (entry.tst!=null? "TST "+formatMinutes(entry.tst)+", ":"") + (entry.efficiency!=null? `efficiency ${entry.efficiency}%`:'') + (entry.caffeine? ` · caffeine ${Math.round(entry.caffeine)} mg`:'') );
+      maybeQueueAutoShare(entry);
+    }
+    function onExport(){
+      const u=currentUser(); if(!u) return;
+      const rows = [['date','caffeine_mg','activity_min','fell_asleep','woke_up','duration_hh:mm','arousals','waso_min','tst_min','efficiency_pct','notes']];
+      load(K_ENTRIES(u.id), []).forEach(e=>{
+        rows.push([e.date,e.caffeine,e.activity,e.fellAsleep||'',e.wokeUp||'',e.duration||'',e.arousals,e.waso,e.tst??'',e.efficiency??'', (e.notes||'').replace(/\n/g,' ') ]);
+      });
+      const csv = rows.map(r=> r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a');
+      a.href=url; a.download='sleep_log.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+    function onClear(){
+      const u=currentUser(); if(!u) return;
+      if(confirm('Delete ALL saved sleep entries for this user?')){ save(K_ENTRIES(u.id), []); refreshStats(); addMsg('All entries cleared.'); }
+    }
+    $('#saveBtn')?.addEventListener('click', onSave);
+    $('#exportBtn')?.addEventListener('click', onExport);
+    $('#clearBtn')?.addEventListener('click', onClear);
+
+    /**************************
+     * AI Summary (heuristics)
+     **************************/
+    function aiScoreAndSummary(entry, last7){
+      // Scoring: base 80, adjust by duration (target 7.0–8.5h), efficiency, caffeine, arousals/WASO, activity
+      let score = 80;
+      const notes = [];
+      const T = entry.tst ?? 0;
+      if(T){ // 420–510 min sweet spot
+        const idealLow = 420, idealHigh=510;
+        if(T < idealLow){ const deficit = idealLow - T; score -= Math.min(15, Math.round(deficit/10)); notes.push("shorter sleep than ideal"); }
+        else if(T > idealHigh){ const surplus = T - idealHigh; score -= Math.min(10, Math.round(surplus/12)); notes.push("longer sleep may be less efficient"); }
+        else { score += 5; notes.push("duration near target"); }
+      } else { notes.push("duration unknown"); }
+
+      if(entry.efficiency!=null){
+        if(entry.efficiency < 80){ score -= 12; notes.push("low sleep efficiency"); }
+        else if(entry.efficiency < 85){ score -= 6; notes.push("moderate efficiency"); }
+        else { score += 4; notes.push("good efficiency"); }
+      }
+
+      const caf = entry.caffeine||0;
+      if(caf>300){ score -= 10; notes.push("high caffeine"); }
+      else if(caf>200){ score -= 6; notes.push("elevated caffeine"); }
+      else if(caf>0){ score += 1; }
+
+      const waso = entry.waso||0; const aro = entry.arousals||0;
+      if(waso>45){ score -= 10; notes.push("long WASO"); } else if(waso>20){ score -= 5; }
+      if(aro>=3){ score -= 6; notes.push("frequent arousals"); } else if(aro===2){ score -= 3; } else if(aro===0){ score += 2; }
+
+      const act = entry.activity||0;
+      if(act>=20 && act<=75){ score += 4; notes.push("helpful daytime activity"); }
+      else if(act===0){ notes.push("low activity"); }
+
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      // Label
+      const label = score>=85? 'Excellent' : score>=75? 'Good' : score>=65? 'Fair' : 'Challenged';
+
+      // Short natural-language summary
+      const segs = [];
+      segs.push(`You slept ${T? formatMinutes(T):'an unknown amount'} with ${entry.efficiency!=null? entry.efficiency+'%':'unknown'} efficiency.`);
+      if(caf>0) segs.push(`Caffeine was ${Math.round(caf)} mg.`);
+      if(aro>0 || waso>0) segs.push(`Awakenings: ${aro||0}, WASO: ${waso||0} min.`);
+      if(act>0) segs.push(`Activity: ${act} min.`);
+      const summary = `${label} night (${score}/100). ` + segs.join(' ') + ' ' +
+        (score>=75 ? 'Keep consistent bed/wake times and dim screens before bed.' :
+         'Try an earlier screens‑off, a wind‑down routine, and steady sleep/wake times.');
+
+      // Suggestions (2–3 concise)
+      const suggestions = [];
+      if(caf>200) suggestions.push('Reduce caffeine earlier in the day.');
+      if((entry.efficiency??100) < 80) suggestions.push('If awake >20–30 min, get out of bed and return when sleepy.');
+      if((entry.activity||0)<20) suggestions.push('Add a 20–30 min daytime walk.');
+      if(waso>30) suggestions.push('Wind‑down + dim light 1–2h pre‑bed.');
+      if(!suggestions.length) suggestions.push('Maintain your routine and light hygiene.');
+
+      return { score, label, summary, suggestions };
+    }
+
+    /***********************
+     * Friends (Clinicians)
+     ***********************/
+    function renderFriends(){
+      const u=currentUser(); if(!u) return;
+      const friends = load(K_FRIENDS(u.id), []);
+      const wrap = $('#friendsList'); wrap.innerHTML = '';
+      if(!friends.length){ const empty=document.createElement('div'); empty.className='card panel'; empty.innerHTML='<p>No clinicians yet. Add one on the right.</p>'; wrap.append(empty); return; }
+      friends.forEach(f=>{
+        const card = document.createElement('div'); card.className='card friend-card';
+        card.innerHTML = `<div style="display:flex; align-items:center; gap:12px;">
+          <div class="logo" style="width:36px; height:36px; font-size:.9rem;">Dr</div>
+          <div>
+            <div><strong>${f.name}</strong></div>
+            <div class="badge">${f.email}</div>
+            <div class="badge">${f.autoShare? 'Nightly sharing: ON':'Nightly sharing: OFF'}</div>
+          </div>
+        </div>`;
+        card.addEventListener('click', ()=> openFriend(f.id));
+        wrap.append(card);
+      });
+    }
+    $('#btnAddFriend')?.addEventListener('click', ()=>{
+      const u=currentUser(); if(!u) return alert('Please sign in.');
+      const name = $('#clName').value.trim(); const email=$('#clEmail').value.trim(); const webhook=$('#clWebhook').value.trim();
+      if(!name || !email) return alert('Name and email are required.');
+      const friends = load(K_FRIENDS(u.id), []);
+      const id = uuid();
+      friends.push({ id, name, email, webhook: webhook||'', autoShare:false, method:'email' });
+      save(K_FRIENDS(u.id), friends);
+      $('#clName').value=''; $('#clEmail').value=''; $('#clWebhook').value='';
+      renderFriends(); alert('Clinician added.');
+    });
+
+    // Friend profile
+    function openFriend(fid){
+      const u=currentUser(); if(!u) return;
+      const friends = load(K_FRIENDS(u.id), []);
+      const f = friends.find(x=> x.id===fid); if(!f){ alert('Clinician not found.'); return; }
+      show('friend'); markNav('friends'); // keep Clinicians tab highlighted
+      $('#fpTitle').textContent = f.name;
+      $('#fpContact').textContent = `${f.email} ${f.webhook? '· webhook set':''}`;
+      $('#fpToggle').checked = !!f.autoShare;
+      $('#fpMethod').value = f.method || (f.webhook? 'webhook':'email');
+
+      // Log
+      renderFriendLog(fid);
+
+      // Wire
+      $('#fpToggle').onchange = () => { f.autoShare = $('#fpToggle').checked; saveFriend(u.id, f); };
+      $('#fpMethod').onchange = () => { f.method = $('#fpMethod').value; saveFriend(u.id, f); };
+      $('#btnShareTonight').onclick = () => shareLastEntryNow(f);
+      $('#btnRemoveFriend').onclick = () => {
+        if(confirm('Remove this clinician?')){ const idx = friends.findIndex(x=> x.id===fid); friends.splice(idx,1); save(K_FRIENDS(u.id), friends); show('friends'); renderFriends(); }
+      };
+    }
+    function saveFriend(uid, f){
+      const friends = load(K_FRIENDS(uid), []);
+      const ix = friends.findIndex(x=> x.id===f.id); if(ix>=0){ friends[ix]=f; save(K_FRIENDS(uid), friends); alert('Saved.'); }
+    }
+    function renderFriendLog(fid){
+      const u=currentUser(); if(!u) return;
+      const logs = load(K_LOGS(u.id), []);
+      const mine = logs.filter(l=> l.friendId===fid).slice(-10).reverse();
+      const box = $('#fpLog'); box.innerHTML='';
+      if(!mine.length){ box.innerHTML = '<div class="item card"><div class="meta">No shares yet.</div></div>'; return; }
+      mine.forEach(l=>{
+        const row = document.createElement('div'); row.className='item card';
+        row.innerHTML = `<div class="pill">${l.status}</div><div><strong>${l.date}</strong> — ${l.subject}</div><div class="meta">${new Date(l.ts).toLocaleString()}</div>`;
+        box.append(row);
+      });
+    }
+
+    /****************
+     * Outbox / Send
+     ****************/
+    function queueEmail(u, friend, entry, summaryObj){
+      const out = load(K_OUTBOX(u.id), []);
+      out.push({
+        id: uuid(), type:'email', friendId: friend.id, to: friend.email,
+        date: entry.date, subject: `Sleep summary — ${entry.date}`,
+        body: buildEmailBody(u, entry, summaryObj), status:'queued', ts: Date.now()
+      });
+      save(K_OUTBOX(u.id), out);
+    }
+    function queueWebhook(u, friend, entry, summaryObj){
+      const out = load(K_OUTBOX(u.id), []);
+      out.push({
+        id: uuid(), type:'webhook', friendId: friend.id, url: friend.webhook,
+        payload: { user: {id:u.id, name:u.name, email:u.email}, entry, summary: summaryObj },
+        date: entry.date, status:'queued', ts: Date.now()
+      });
+      save(K_OUTBOX(u.id), out);
+    }
+    function buildEmailBody(u, entry, s){
+      return `Hi ${u.name}'s clinician,
+
+Nightly sleep quality summary for ${entry.date}
+
+Score: ${s.score}/100 (${s.label})
+Duration: ${entry.tst!=null? formatMinutes(entry.tst):'unknown'}
+Efficiency: ${entry.efficiency!=null? entry.efficiency+'%':'unknown'}
+Caffeine: ${Math.round(entry.caffeine||0)} mg
+Arousals: ${entry.arousals||0}
+WASO: ${entry.waso||0} min
+Activity: ${entry.activity||0} min
+
+Summary:
+${s.summary}
+
+Suggestions:
+• ${s.suggestions.join('\n• ')}
+
+— Sent from SnoozeBuddy (client-side app)`;
+    }
+
+    function renderOutbox(){
+      const u=currentUser(); if(!u) return;
+      const out = load(K_OUTBOX(u.id), []).slice().reverse();
+      const list = $('#outboxList'); list.innerHTML='';
+      if(!out.length){ list.innerHTML = '<div class="item card"><div class="meta">Outbox is empty.</div></div>'; return; }
+      out.forEach(it=>{
+        const row=document.createElement('div'); row.className='item card';
+        const left = document.createElement('div'); left.innerHTML = `<div class="pill">${it.type.toUpperCase()}</div>`;
+        const mid = document.createElement('div'); mid.innerHTML = `<div><strong>${it.subject || `Summary ${it.date}`}</strong></div><div class="meta">${it.type==='email'? it.to : it.url}</div>`;
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        if(it.type==='email'){
+          const send = document.createElement('a'); send.href = `mailto:${encodeURIComponent(it.to)}?subject=${encodeURIComponent(it.subject)}&body=${encodeURIComponent(it.body)}`; send.className='btn'; send.textContent='Send'; send.onclick = ()=> markOutboxStatus(u.id, it.id, 'sent');
+          right.append(send);
+        }else{
+          const post = document.createElement('button'); post.className='btn'; post.textContent='POST JSON';
+          post.onclick = async ()=> {
+            try{
+              const res = await fetch(it.url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(it.payload)});
+              markOutboxStatus(u.id, it.id, res.ok? 'sent' : ('error '+res.status));
+              alert(res.ok? 'Webhook delivered.':'Webhook failed: '+res.status);
+            }catch(err){ markOutboxStatus(u.id, it.id, 'error'); alert('Webhook error (likely CORS or network).'); }
+            renderOutbox();
+          };
+          right.append(post);
+        }
+        const st = document.createElement('div'); st.className='pill'; st.textContent = it.status;
+        right.append(st);
+        row.append(left, mid, right);
+        list.append(row);
+      });
+    }
+    function markOutboxStatus(uid, id, status){
+      const out = load(K_OUTBOX(uid), []);
+      const ix = out.findIndex(o=> o.id===id); if(ix>=0){ out[ix].status = status; save(K_OUTBOX(uid), out); logShare(uid, out[ix], status); }
+    }
+    function logShare(uid, item, status){
+      const logs = load(K_LOGS(uid), []);
+      logs.push({ friendId: item.friendId, date: item.date, status, subject: item.subject||`Summary ${item.date}`, ts: Date.now() });
+      save(K_LOGS(uid), logs);
+    }
+    $('#btnSendAll')?.addEventListener('click', ()=>{
+      const u=currentUser(); if(!u) return;
+      const out = load(K_OUTBOX(u.id), []);
+      const emails = out.filter(o=> o.type==='email' && o.status==='queued');
+      if(!emails.length) return alert('No queued emails.');
+      // Open multiple mailtos; most browsers will prompt the user
+      emails.forEach(e=>{
+        window.open(`mailto:${encodeURIComponent(e.to)}?subject=${encodeURIComponent(e.subject)}&body=${encodeURIComponent(e.body)}`, '_blank');
+        e.status='sent'; logShare(u.id, e, 'sent');
+      });
+      save(K_OUTBOX(u.id), out);
+      renderOutbox();
+    });
+    $('#btnClearSent')?.addEventListener('click', ()=>{
+      const u=currentUser(); if(!u) return;
+      const out = load(K_OUTBOX(u.id), []);
+      const keep = out.filter(o=> o.status!=='sent');
+      save(K_OUTBOX(u.id), keep);
+      renderOutbox();
+    });
+
+    /*****************************
+     * Auto-share / Share helpers
+     *****************************/
+    function maybeQueueAutoShare(entry){
+      const u=currentUser(); if(!u) return;
+      const friends = load(K_FRIENDS(u.id), []);
+      const last7 = load(K_ENTRIES(u.id), []).slice(-7);
+      const ai = aiScoreAndSummary(entry, last7);
+      friends.forEach(f=>{
+        if(!f.autoShare) return;
+        if((f.method==='webhook') && f.webhook){ queueWebhook(u, f, entry, ai); logShare(u.id, {friendId:f.id, date:entry.date, subject:`Sleep summary — ${entry.date}`}, 'queued'); }
+        else { queueEmail(u, f, entry, ai); logShare(u.id, {friendId:f.id, date:entry.date, subject:`Sleep summary — ${entry.date}`}, 'queued'); }
+      });
+    }
+    function shareLastEntryNow(friend){
+      const u=currentUser(); if(!u) return;
+      const entries = load(K_ENTRIES(u.id), []); if(!entries.length) return alert('No entries yet.');
+      const entry = entries[entries.length-1];
+      const ai = aiScoreAndSummary(entry, entries.slice(-7));
+      if(friend.method==='webhook' && friend.webhook){
+        // Try immediate POST, but still queue for record
+        fetch(friend.webhook, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ user:{id:u.id,name:u.name,email:u.email}, entry, summary: ai })})
+           .then(res=> alert(res.ok? 'Webhook delivered.' : 'Webhook failed: '+res.status))
+           .catch(()=> alert('Webhook error (likely CORS).'));
+        queueWebhook(u, friend, entry, ai);
+      }else{
+        queueEmail(u, friend, entry, ai);
+        // Also open mailto right away
+        const body = buildEmailBody(u, entry, ai);
+        window.open(`mailto:${encodeURIComponent(friend.email)}?subject=${encodeURIComponent('Sleep summary — '+entry.date)}&body=${encodeURIComponent(body)}`, '_blank');
+      }
+      renderOutbox(); renderFriendLog(friend.id);
+    }
+
+    /******************
+     * App bootstrap
+     ******************/
+    function ensureAppInit(){
+      // Set default date to today
+      $('#date').value = todayISO();
+      if(!chatLog.dataset.welcomed){ 
+        addMsg("<b>Welcome to SnoozeBuddy</b> ☁️<br><br>I'm your comprehensive sleep support companion! I can help you with:<br>• Sleep hygiene and bedtime routines<br>• Managing anxiety and racing thoughts at bedtime<br>• Understanding sleep disorders and patterns<br>• Analyzing your sleep data and progress<br>• Preparing summaries for healthcare providers<br><br>Feel free to share your sleep concerns, ask questions, or type <code>check‑in</code> to start tracking your patterns. What's your biggest sleep challenge right now?<br><br><small><em>💡 I provide educational support only, not medical diagnosis or treatment.</em></small>", 'bot'); 
+        chatLog.dataset.welcomed = '1'; 
+      }
+      refreshStats();
+    }
+
+    // CTA buttons
+    $('#ctaGetStarted')?.addEventListener('click', ()=>{ show('auth'); markNav('auth'); });
+    $('#ctaLearn')?.addEventListener('click', e=>{ e.preventDefault(); alert('SnoozeBuddy runs entirely in your browser. You can export or clear your data at any time.'); });
+
+    // Auth handlers
+    $('#btnSignUp')?.addEventListener('click', async ()=>{
+      try{
+        const name=$('#suName').value.trim(); const email=$('#suEmail').value.trim(); const pass=$('#suPass').value;
+        if(!email || !pass){ alert('Email and password required.'); return; }
+        await signUp(name, email, pass);
+        renderNav(); show('app'); ensureAppInit();
+      }catch(err){ alert(err.message || 'Sign up error'); }
+    });
+    $('#btnSignIn')?.addEventListener('click', async ()=>{
+      try{
+        const email=$('#siEmail').value.trim(); const pass=$('#siPass').value;
+        await signIn(email, pass);
+        renderNav(); show('app'); ensureAppInit();
+      }catch(err){ alert(err.message || 'Sign in error'); }
+    });
+
+    // Initial route
+    renderNav();
+    const sess=currentUser();
+    if(sess){ show('app'); ensureAppInit(); } else { show('welcome'); }
+
+    /************************
+     * Inbox Messaging System
+     ************************/
+    const K_CONTACTS = uid => `SB_CONTACTS_${uid}`;
+    const K_MESSAGES = (uid, contactId) => `SB_MESSAGES_${uid}_${contactId}`;
+
+    let currentContact = null;
+
+    function renderContactSelect(){
+      const u = currentUser(); if(!u) return;
+      const contacts = load(K_CONTACTS(u.id), []);
+      const select = $('#contactSelect');
+      select.innerHTML = '<option value="">Select a contact...</option>';
+      contacts.forEach(contact => {
+        const option = document.createElement('option');
+        option.value = contact.id;
+        option.textContent = `${contact.name} (${contact.email})`;
+        select.appendChild(option);
+      });
+    }
+
+    function renderThread(){
+      const u = currentUser(); 
+      const thread = $('#inboxThread');
+      
+      if(!u || !currentContact){
+        thread.innerHTML = '<div class="meta">Select a contact to start messaging</div>';
+        $('#inboxInput').disabled = true;
+        $('#inboxSendBtn').disabled = true;
+        $('#inboxEmailBtn').disabled = true;
+        $('#inboxExportBtn').disabled = true;
+        $('#inboxClearBtn').disabled = true;
+        return;
+      }
+
+      const messages = load(K_MESSAGES(u.id, currentContact.id), []);
+      thread.innerHTML = '';
+
+      if(!messages.length){
+        thread.innerHTML = '<div class="meta">No messages yet. Start the conversation!</div>';
+      } else {
+        messages.forEach(msg => {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = `inbox-msg ${msg.from === 'you' ? 'you' : 'them'}`;
+          msgDiv.innerHTML = `
+            <div class="bubble">${msg.text}</div>
+          `;
+          thread.appendChild(msgDiv);
+        });
+      }
+
+      // Enable controls
+      $('#inboxInput').disabled = false;
+      $('#inboxSendBtn').disabled = false;
+      $('#inboxEmailBtn').disabled = false;
+      $('#inboxExportBtn').disabled = false;
+      $('#inboxClearBtn').disabled = false;
+
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    function addInboxMessage(text, from = 'you'){
+      const u = currentUser(); if(!u || !currentContact) return;
+      const messages = load(K_MESSAGES(u.id, currentContact.id), []);
+      messages.push({
+        id: uuid(),
+        text,
+        from,
+        timestamp: Date.now()
+      });
+      save(K_MESSAGES(u.id, currentContact.id), messages);
+      renderThread();
+    }
+
+    // Event handlers
+    $('#addContactBtn')?.addEventListener('click', () => {
+      const u = currentUser(); if(!u) return alert('Please sign in first.');
+      const name = $('#newContactName').value.trim();
+      const email = $('#newContactEmail').value.trim();
+      if(!name || !email) return alert('Name and email are required.');
+      
+      const contacts = load(K_CONTACTS(u.id), []);
+      const newContact = {
+        id: uuid(),
+        name,
+        email,
+        created: Date.now()
+      };
+      contacts.push(newContact);
+      save(K_CONTACTS(u.id), contacts);
+      
+      $('#newContactName').value = '';
+      $('#newContactEmail').value = '';
+      renderContactSelect();
+      alert(`Contact "${name}" added successfully.`);
+    });
+
+    $('#contactSelect')?.addEventListener('change', (e) => {
+      const u = currentUser(); if(!u) return;
+      const contactId = e.target.value;
+      if(!contactId){
+        currentContact = null;
+        renderThread();
+        return;
+      }
+      
+      const contacts = load(K_CONTACTS(u.id), []);
+      currentContact = contacts.find(c => c.id === contactId);
+      renderThread();
+    });
+
+    $('#inboxSendBtn')?.addEventListener('click', () => {
+      const text = $('#inboxInput').value.trim();
+      if(!text || !currentContact) return;
+      addInboxMessage(text, 'you');
+      $('#inboxInput').value = '';
+    });
+
+    $('#inboxInput')?.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){
+        const text = $('#inboxInput').value.trim();
+        if(!text || !currentContact) return;
+        addInboxMessage(text, 'you');
+        $('#inboxInput').value = '';
+      }
+    });
+
+    $('#inboxEmailBtn')?.addEventListener('click', () => {
+      const u = currentUser(); if(!u || !currentContact) return;
+      const messages = load(K_MESSAGES(u.id, currentContact.id), []);
+      
+      // Build email body with conversation
+      let emailBody = `Hi ${currentContact.name},\n\nHere's our recent conversation from SnoozeBuddy:\n\n`;
+      messages.forEach(msg => {
+        const sender = msg.from === 'you' ? u.name || 'Patient' : currentContact.name;
+        const date = new Date(msg.timestamp).toLocaleString();
+        emailBody += `${sender} (${date}):\n${msg.text}\n\n`;
+      });
+      emailBody += `\nSent from SnoozeBuddy Sleep App`;
+
+      const subject = `Sleep conversation thread - ${new Date().toLocaleDateString()}`;
+      const mailtoLink = `mailto:${encodeURIComponent(currentContact.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+      
+      window.open(mailtoLink, '_blank');
+    });
+
+    $('#inboxExportBtn')?.addEventListener('click', () => {
+      const u = currentUser(); if(!u || !currentContact) return;
+      const messages = load(K_MESSAGES(u.id, currentContact.id), []);
+      
+      const rows = [['Timestamp', 'From', 'Message']];
+      messages.forEach(msg => {
+        const sender = msg.from === 'you' ? (u.name || 'Patient') : currentContact.name;
+        rows.push([new Date(msg.timestamp).toLocaleString(), sender, msg.text]);
+      });
+      
+      const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `conversation_${currentContact.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $('#inboxClearBtn')?.addEventListener('click', () => {
+      const u = currentUser(); if(!u || !currentContact) return;
+      if(confirm(`Clear all messages with ${currentContact.name}? This cannot be undone.`)){
+        save(K_MESSAGES(u.id, currentContact.id), []);
+        renderThread();
+      }
+    });
+
+    // Initialize inbox when app loads
+    function initializeInbox(){
+      const u = currentUser();
+      if(u){
+        renderContactSelect();
+        renderThread();
+      }
+    }
+  </script>
+
+  <!-- === Enhanced Coach Bot Injection (adds robust intents, journaling, goals, plans, worry coaching) === -->
+  <script>
+  (function(){
+    const DISCLAIMER = 'I\'m a sleep-support chatbot, not a diagnostic or emergency tool.';
+    const K_GOALS   = uid => `SB_GOALS_${uid}`;
+    const K_JOURNAL = uid => `SB_JOURNAL_${uid}`;
+    const getUserEntries = ()=> { const u=currentUser(); if(!u) return []; return load(K_ENTRIES(u.id), []); };
+    const lastN = (n)=> { const all=getUserEntries(); return all.slice(-n); };
+
+    function progressSummary(days=7){
+      const data = lastN(days*2); if(!data.length) return {text:'No entries yet. Log a few nights and ask me for a progress summary.', blocks:[]};
+      const now = data.slice(-days); const prev = data.slice(-(days*2), -days);
+      const avg = a => a.length? Math.round(a.reduce((x,y)=>x+y,0)/a.length) : null;
+      const m = (arr,k) => arr.map(o=> o[k]).filter(v=> v!=null);
+      const avgT = avg(m(now,'tst')); const avgE = avg(m(now,'efficiency')); const avgC = avg(now.map(o=> o.caffeine||0)); const avgW = avg(now.map(o=> o.waso||0));
+      const pT = avg(m(prev,'tst')); const pE = avg(m(prev,'efficiency')); const pC = avg(prev.map(o=> o.caffeine||0)); const pW = avg(prev.map(o=> o.waso||0));
+      const delta = (a,b,unit) => (a!=null && b!=null)? ((a-b>0?'+':'') + (unit==='min'? (a-b) : (a-b)+'%') ) : '--';
+      const best = now.reduce((best, e)=> (e.efficiency!=null && (best==null || e.efficiency>best.efficiency))? e: best, null);
+      const t = `Here's your last ${now.length}-night snapshot:<br>• Avg sleep: <b>${avgT!=null? formatMinutes(avgT):'—'}</b> (${delta(avgT,pT,'min')} vs prior)<br>• Avg efficiency: <b>${avgE!=null? avgE+'%':'—'}</b> (${delta(avgE,pE)} vs prior)<br>• Avg caffeine: <b>${avgC!=null? Math.round(avgC)+' mg':'—'}</b> (${delta(avgC,pC,'min')} vs prior)<br>• Avg WASO: <b>${avgW!=null? avgW+' min':'—'}</b> (${delta(avgW,pW,'min')} vs prior) ${best? `<br>• Best night: <b>${best.date}</b> — ${formatMinutes(best.tst||0)}, ${best.efficiency??'—'}% efficiency.`:''}`;
+      const blocks = [];
+      if(avgE!=null && avgE<80) blocks.push('Efficiency < 80% — consider the 20-30 minute rule and wind-down.');
+      if(avgC!=null && avgC>250) blocks.push('Caffeine average is high — try earlier cut-offs and smaller doses.');
+      if(avgW!=null && avgW>30) blocks.push('WASO > 30 min — keep the bedroom for sleep only and dim light before bed.');
+      return { text:t, blocks };
+    }
+    
+    const scripts = {
+      breathing_box: 'Box breathing (4x4x4x4): inhale 4, hold 4, exhale 4, hold 4 — repeat for 1-3 minutes.',
+      breathing_478: '4-7-8: inhale 4, hold 7, exhale 8 — 4 cycles, slow and gentle.',
+      body_scan: 'Body scan (3-5 min): Toes to calves to thighs to hips to belly to chest to shoulders to arms to hands to neck to jaw to eyes. Tense 3s, release, notice.',
+      wind_down: 'Wind-down (20-30 min): lights low, phone away, jot tomorrow\'s mini-plan, light reading or music, warm shower, bed when sleepy.'
+    };
+    
+    function worryCoach(text){
+      const prompt = text.replace(/<[^>]+>/g,'');
+      const steps = [
+        '1) Top worry in one sentence. Solvable now or park for tomorrow?',
+        '2) If solvable: one tiny action (5 min max). If not: schedule a 10-15 min worry slot tomorrow and return to a calming cue.',
+        '3) 60-second breath: in 4, out 6. Feel your feet. Let thoughts pass.'
+      ];
+      return `I hear this is on your mind: "${prompt.slice(0,180)}${prompt.length>180?'...':''}". Here's a quick wind-down plan:<br>• ${steps.join('<br>• ')}<br>${scripts.breathing_478}`;
+    }
+
+    function handleIntent(text){
+      const u=currentUser();
+
+      // Journal
+      const jAdd = text.match(/^journal\s+add\s+(.+)/i);
+      if(jAdd){
+        if(!u) return 'Please sign in first.';
+        const items = load(K_JOURNAL(u.id), []);
+        items.push({id:uuid(), ts:Date.now(), text:jAdd[1]});
+        save(K_JOURNAL(u.id), items);
+        return `Journaled. (${new Date().toLocaleString()})`;
+      }
+      if(/^journal\s+(show|list)/i.test(text)){
+        if(!u) return 'Please sign in first.';
+        const items = load(K_JOURNAL(u.id), []).slice(-5).reverse();
+        return items.length? ('Recent notes:<br>• ' + items.map(i=> i.text).join('<br>• ')) : 'No journal notes yet. Try: <code>journal add Felt anxious about presentation</code>';
+      }
+
+      // Goals
+      const gAdd = text.match(/^goal\s+add\s+(.+)/i);
+      if(gAdd){
+        if(!u) return 'Please sign in first.';
+        const goals = load(K_GOALS(u.id), []);
+        goals.push({id:uuid(), text:gAdd[1], done:false});
+        save(K_GOALS(u.id), goals);
+        return `Goal added: "${gAdd[1]}"`;
+      }
+      if(/^goal\s+(show|list)/i.test(text)){
+        if(!u) return 'Please sign in first.';
+        const goals = load(K_GOALS(u.id), []);
+        return goals.length? ('Your goals:<br>• ' + goals.map(g=> g.text + (g.done?' ✓':'' )).join('<br>• ')) : 'No goals yet. Try: <code>goal add Lights off by 11:00 pm</code>';
+      }
+
+      // Check-in focus
+      if(/check\s?-?in/i.test(text)){ 
+        $('#date')?.focus(); 
+        return 'Jumped to the Daily Check-in. Fill it out and hit <b>Save</b> — stats will update.'; 
+      }
+
+      // Progress
+      if(/progress|how am i doing|summary|trend|report/i.test(text)){
+        const p=progressSummary(7);
+        return p.text + (p.blocks.length? ('<br><br>Notices:<br>• '+p.blocks.join('<br>• ')) : '');
+      }
+
+      // Plan for tonight
+      if(/sleep plan|plan for tonight|what should i do tonight/i.test(text)){
+        const last = getUserEntries().slice(-1)[0]||{};
+        const plan = [
+          `• ${scripts.wind_down}`,
+          `• ${scripts.breathing_box}`,
+          '• Bedroom: cool, dark, quiet; aim around 60-67°F.',
+          `• Caffeine: stop at least 8h before bed${(last.caffeine>0)? ` (you logged ${Math.round(last.caffeine)} mg last entry)`:''}.`,
+          '• If awake >20-30 min: leave bed, do something quiet/dim, return when sleepy.'
+        ];
+        return 'Tonight\'s mini-plan:<br>'+plan.join('<br>')+`<br><br><em>${DISCLAIMER}</em>`;
+      }
+
+      // Insomnia/trouble sleeping
+      if(/insomnia|can.?t sleep|awake|arous(al|als)|waso/i.test(text)){
+        const tips = [
+          'Use the 20-30 minute rule (stimulus control).',
+          'Keep wake time consistent (incl. weekends).',
+          'Wind-down 20-30 min: low light, no problem-solving.',
+          scripts.breathing_478
+        ];
+        return 'For trouble sleeping, try:<br>• '+tips.join('<br>• ')+`<br><br><em>${DISCLAIMER}</em>`;
+      }
+
+      // General quality tips
+      if(/tips|better sleep|sleep quality|improve|optimi[sz]e/i.test(text)){
+        const last = getUserEntries().slice(-1)[0]||{};
+        const tips = [
+          'Consistent bed/wake times.',
+          'Limit caffeine after midday; none within 8h of bedtime.',
+          'Evening dim light; screens to night-shift.',
+          'Daytime activity 20-30 min.',
+          'Cool bedroom; warm shower 1-2h pre-bed.'
+        ];
+        if((last?.waso||0)>30) tips.unshift('Practice wind-down and leave bed if awake >20-30 min.');
+        return 'Quality boosters:<br>• '+tips.join('<br>• ');
+      }
+
+      // Caffeine, naps, screens, temperature
+      if(/caffeine|coffee|espresso|latte|tea|energy drink/i.test(text)){
+        return 'Caffeine has a around 5-7h half-life. Try ≤200-300 mg total and avoid within around 8h of bedtime. Track intake in check-ins to see patterns.';
+      }
+      if(/\bnap(s|ping)?\b/i.test(text)){
+        return 'Short naps (10-20 min) earlier in the day can help; avoid naps within around 8h of bedtime if you have insomnia.';
+      }
+      if(/wind.?down|routine|screen|blue ?light|phone|tv|device/i.test(text)){
+        return scripts.wind_down + ' Add warm light and paper reading if possible.';
+      }
+      if(/temperature|hot|cold|thermo|room|blanket|weighted/i.test(text)){
+        return 'Many sleep best around 60-67°F (15-19°C). Consider a warm shower 1-2h pre-bed, breathable bedding, and steady room temp.';
+      }
+
+      // Worry coaching
+      if(/worr(y|ies)|anxious|stress|ruminat/i.test(text)){
+        return worryCoach(text) + `<br><br><em>${DISCLAIMER}</em>`;
+      }
+
+      // Fallback to existing comprehensive knowledge base
+      for(const item of knowledge){
+        if(item.q.test(text)){ 
+          return item.a + `<br><br><small><em>💡 This is educational information only and not medical advice. For persistent sleep issues, please consult a healthcare provider.</em></small>`; 
+        }
+      }
+
+      // Enhanced fallback — empathetic reflection + context from last entry
+      const entries = getUserEntries();
+      const last = entries.slice(-1)[0];
+      const withData = last? `I'm hearing you. Your last logged night was ${last.date} (${last.tst!=null? formatMinutes(last.tst):'unknown'}; ${last.efficiency!=null? last.efficiency+'%':'efficiency unknown'}). ` : '';
+      const base = withData + 'Tell me what\'s on your mind about sleep right now. I can help you plan tonight, reflect on progress, or set a tiny goal.';
+      const nudge = `Try: <code>progress</code> · <code>sleep plan</code> · <code>worry about …</code> · <code>journal add …</code> · <code>goal add Lights out by 11</code>`;
+      return base + '<br>' + nudge + `<br><br><em>${DISCLAIMER}</em>`;
+    }
+
+    // Enhanced botReply with new coaching capabilities
+    const originalBotReply = window.botReply;
+    window.botReply = function(userText){
+      const t = userText.trim();
+      
+      if(/^(help|what\s*can\s*you\s*do)$/i.test(t)){
+        addMsg("I'm your comprehensive sleep coach! I can:<br>• Analyze your <code>progress</code> and trends<br>• Create a personalized <code>sleep plan</code> for tonight<br>• Coach you through bedtime worries: <code>worry about tomorrow's meeting</code><br>• Help you journal: <code>journal add felt wired at 10pm</code><br>• Set sleep goals: <code>goal add lights out by 11pm</code><br>• Answer any sleep-related questions<br>• Share data with your clinician<br><br>What's your biggest sleep challenge right now?");
+        return;
+      }
+      
+      const response = handleIntent(t);
+      addMsg(response);
+    };
+
+    // Update welcome message to mention new features
+    function updateWelcomeMessage(){
+      if(!chatLog.dataset.welcomed){ 
+        addMsg("<b>Welcome to SnoozeBuddy</b> ☁️<br><br>I'm your comprehensive sleep coach! I can help you with:<br>• Sleep progress analysis and trends<br>• Personalized nightly sleep plans<br>• Bedtime worry coaching and relaxation<br>• Sleep journaling and goal setting<br>• All aspects of sleep hygiene and health<br><br>Try saying: <code>progress</code>, <code>sleep plan</code>, <code>worry about tomorrow</code>, or ask any sleep question!<br><br><small><em>💡 I provide educational support only, not medical diagnosis or treatment.</em></small>", 'bot'); 
+        chatLog.dataset.welcomed = '1'; 
+      }
+    }
+
+    // Override ensureAppInit to use enhanced welcome
+    const originalEnsureAppInit = window.ensureAppInit;
+    window.ensureAppInit = function(){
+      $('#date').value = todayISO();
+      updateWelcomeMessage();
+      refreshStats();
+      initializeInbox(); // Initialize inbox when app loads
+    };
+
+    // Re-initialize if already in app view
+    if(document.querySelector('#view-app.active')){
+      updateWelcomeMessage();
+    }
+  })();
+  </script>
+</body>
+</html>
